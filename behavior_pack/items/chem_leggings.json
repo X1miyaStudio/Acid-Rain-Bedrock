@@ -1,0 +1,41 @@
+{
+  "format_version": "1.21.50",
+  "minecraft:item": {
+    "description": {
+      "identifier": "x1miya:chem_leggings",
+      "menu_category": {
+        "category": "equipment",
+        "group": "itemGroup.name.leggings"
+      }
+    },
+    "components": {
+      "minecraft:max_stack_size": 1,
+      "minecraft:icon": "x1miya_chem_leggings",
+      "minecraft:display_name": {
+        "value": "item.x1miya:chem_leggings.name"
+      },
+      "minecraft:durability": {
+        "max_durability": 225
+      },
+      "minecraft:wearable": {
+        "slot": "slot.armor.legs",
+        "protection": 5
+      },
+      "minecraft:enchantable": {
+        "slot": "armor_legs",
+        "value": 9
+      },
+      "minecraft:repairable": {
+        "repair_items": [
+          {
+            "items": [
+              "minecraft:iron_ingot",
+              "minecraft:slime_ball"
+            ],
+            "repair_amount": 45
+          }
+        ]
+      }
+    }
+  }
+}

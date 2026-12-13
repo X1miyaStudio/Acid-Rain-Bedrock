@@ -1,0 +1,18 @@
+{
+  "resource_pack_name": "x1miya_acid_rain",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "x1miya_chem_helmet": {
+      "textures": "textures/items/chem_helmet"
+    },
+    "x1miya_chem_chestplate": {
+      "textures": "textures/items/chem_chestplate"
+    },
+    "x1miya_chem_leggings": {
+      "textures": "textures/items/chem_leggings"
+    },
+    "x1miya_chem_boots": {
+      "textures": "textures/items/chem_boots"
+    }
+  }
+}

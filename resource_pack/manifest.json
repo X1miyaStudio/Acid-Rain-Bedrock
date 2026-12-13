@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "§2Acid Rain §7(RP) §8| X1miyaStudio",
+    "description": "Chemical Protection Suit textures, 3D armor layers & EN/RU localization by X1miyaStudio.",
+    "uuid": "9a4c2d10-7b1e-4f2a-8c31-10a1c1d00004",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      60
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "9a4c2d10-7b1e-4f2a-8c31-10a1c1d00005",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ]
+}
