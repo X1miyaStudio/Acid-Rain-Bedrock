@@ -4,13 +4,17 @@ import {
   WeatherType,
   GameMode,
   EquipmentSlot,
-  EntityDamageCause
+  EntityDamageCause,
+  CommandPermissionLevel,
+  CustomCommandStatus
 } from "@minecraft/server";
-import { ModalFormData } from "@minecraft/server-ui";
+import { ModalFormData, FormCancelationReason } from "@minecraft/server-ui";
 
 const PROP_ACTIVE = "x1_ar_active";
 const PROP_CHANCE = "x1_ar_chance";
 const PROP_LANG = "x1_ar_lang";
+
+let suppressNextWeatherRoll = false;
 
 const CHEM_SLOTS = [
   { slot: EquipmentSlot.Head, id: "x1miya:chem_helmet", code: "H", max: 165 },
@@ -27,13 +31,14 @@ const MSG = {
     normalRain: "§bNormal rain has started. No acid detected.",
     corroding: "§2The acid rain is corroding you!",
     underCover: "§2Acid rain is falling, but you are under cover.",
-    corrosionPrefix: "§aChem corrosion ",
+    corrosionPrefix: "§aChem suit ",
     uiTitle: "Acid Rain Settings",
     uiChance: "Acid Rain Chance (%)",
-    uiLang: "Language (0 = EN, 1 = RU)",
+    uiLang: "Language",
     uiAction: "Weather Control",
     uiActions: ["Keep current weather", "Force Start Acid Rain", "Force Stop Rain"],
-    saved: "§a[Acid Rain] Settings updated."
+    saved: "§a[Acid Rain] Settings updated.",
+    cmdPlayerOnly: "This command can only be run by a player."
   },
   ru: {
     title: "§2§lКислотный дождь",
@@ -42,13 +47,14 @@ const MSG = {
     normalRain: "§bНачался обычный дождь. Кислоты не обнаружено.",
     corroding: "§2Кислотный дождь разъедает тебя!",
     underCover: "§2Идёт кислотный дождь, но ты под укрытием.",
-    corrosionPrefix: "§aКоррозия химзащиты ",
+    corrosionPrefix: "§aХимзащита ",
     uiTitle: "Настройки Acid Rain",
     uiChance: "Шанс кислотного дождя (%)",
-    uiLang: "Язык (0 = EN, 1 = RU)",
+    uiLang: "Язык",
     uiAction: "Управление погодой",
     uiActions: ["Не менять погоду", "Запустить кислотный дождь", "Остановить дождь"],
-    saved: "§a[Acid Rain] Настройки сохранены."
+    saved: "§a[Acid Rain] Настройки сохранены.",
+    cmdPlayerOnly: "Эту команду может выполнять только игрок."
   }
 };
 
@@ -97,12 +103,95 @@ function stopAcidRain() {
   }
 }
 
+function showSettingsMenu(player, retriesLeft = 20) {
+  const t = MSG[getLang()];
+  const form = new ModalFormData()
+    .title(t.uiTitle)
+    .slider(t.uiChance, 0, 100, {
+      valueStep: 5,
+      defaultValue: getChance()
+    })
+    .dropdown(t.uiLang, ["English", "Русский"], {
+      defaultValueIndex: getLang() === "ru" ? 1 : 0
+    })
+    .dropdown(t.uiAction, t.uiActions, {
+      defaultValueIndex: 0
+    });
+
+  form.show(player).then((res) => {
+    if (res.canceled) {
+      if (res.cancelationReason === FormCancelationReason.UserBusy && retriesLeft > 0) {
+        system.runTimeout(() => showSettingsMenu(player, retriesLeft - 1), 5);
+      }
+      return;
+    }
+    if (!res.formValues) return;
+
+    const [chance, langIdx, actionIdx] = res.formValues;
+    world.setDynamicProperty(PROP_CHANCE, Number(chance));
+    world.setDynamicProperty(PROP_LANG, langIdx === 1 ? "ru" : "en");
+
+    const ow = world.getDimension("minecraft:overworld");
+    if (actionIdx === 1) {
+      suppressNextWeatherRoll = true;
+      ow.setWeather(WeatherType.Rain, 6000);
+      startAcidRain();
+      system.runTimeout(() => {
+        suppressNextWeatherRoll = false;
+      }, 20);
+    } else if (actionIdx === 2) {
+      ow.setWeather(WeatherType.Clear, 6000);
+      stopAcidRain();
+    }
+    player.sendMessage(MSG[getLang()].saved);
+  }).catch(() => {});
+}
+
+// Native Bedrock Slash Command: /x1miya:acidrain (zero experiments, works without cheats for ops)
+system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
+  customCommandRegistry.registerCommand(
+    {
+      name: "x1miya:acidrain",
+      description: "Open Acid Rain settings menu (chance, language, start/stop acid rain)",
+      permissionLevel: CommandPermissionLevel.GameDirectors,
+      cheatsRequired: false
+    },
+    (origin) => {
+      const player = origin.sourceEntity;
+      if (!player || player.typeId !== "minecraft:player") {
+        return {
+          status: CustomCommandStatus.Failure,
+          message: MSG[getLang()].cmdPlayerOnly
+        };
+      }
+      system.runTimeout(() => {
+        showSettingsMenu(player);
+      }, 4);
+      return {
+        status: CustomCommandStatus.Success
+      };
+    }
+  );
+});
+
+// Optional fallback: /scriptevent x1miya:acidrain
+system.afterEvents.scriptEventReceive.subscribe((ev) => {
+  if (ev.id !== "x1miya:acidrain") return;
+  const player = ev.sourceEntity;
+  if (!player || player.typeId !== "minecraft:player") return;
+  system.runTimeout(() => showSettingsMenu(player), 4);
+});
+
 world.afterEvents.weatherChange.subscribe((ev) => {
   if (ev.dimension !== "minecraft:overworld") return;
   const rainingNow = ev.newWeather === WeatherType.Rain || ev.newWeather === WeatherType.Thunder;
   const wasRaining = ev.previousWeather === WeatherType.Rain || ev.previousWeather === WeatherType.Thunder;
 
   if (rainingNow && !wasRaining) {
+    if (suppressNextWeatherRoll) {
+      suppressNextWeatherRoll = false;
+      return;
+    }
     const roll = Math.random() * 100;
     if (roll < getChance()) {
       startAcidRain();
@@ -152,7 +241,8 @@ function corrodeFullChemSet(player, equippable) {
         dur.damage += 1;
         equippable.setEquipment(spec.slot, item);
       }
-      partsSummary.push(`§2${spec.code} ${dur.damage}/${dur.maxDurability}`);
+      const left = Math.max(0, dur.maxDurability - dur.damage);
+      partsSummary.push(`§2${spec.code} ${left}/${dur.maxDurability}`);
     }
   }
   const t = MSG[getLang()];
@@ -174,7 +264,7 @@ system.runInterval(() => {
 
   for (const player of getOverworldPlayers()) {
     const gm = player.getGameMode();
-    if (gm === GameMode.creative || gm === GameMode.spectator) continue;
+    if (gm === GameMode.Creative || gm === GameMode.Spectator) continue;
 
     if (!isExposedToSky(player)) {
       player.onScreenDisplay.setActionBar(t.underCover);
@@ -206,35 +296,3 @@ system.runInterval(() => {
     }
   }
 }, 40);
-
-// Native Bedrock Settings UI via !acidrain
-world.beforeEvents.chatSend.subscribe((ev) => {
-  if (ev.message.trim().toLowerCase() !== "!acidrain") return;
-  ev.cancel = true;
-  const player = ev.sender;
-  system.run(() => {
-    const t = MSG[getLang()];
-    const form = new ModalFormData()
-      .title(t.uiTitle)
-      .slider(t.uiChance, 0, 100, 5, getChance())
-      .dropdown(t.uiLang, ["English", "Русский"], getLang() === "ru" ? 1 : 0)
-      .dropdown(t.uiAction, t.uiActions, 0);
-
-    form.show(player).then((res) => {
-      if (res.canceled || !res.formValues) return;
-      const [chance, langIdx, actionIdx] = res.formValues;
-      world.setDynamicProperty(PROP_CHANCE, Number(chance));
-      world.setDynamicProperty(PROP_LANG, langIdx === 1 ? "ru" : "en");
-
-      const ow = world.getDimension("minecraft:overworld");
-      if (actionIdx === 1) {
-        ow.setWeather(WeatherType.Rain, 6000);
-        startAcidRain();
-      } else if (actionIdx === 2) {
-        ow.setWeather(WeatherType.Clear, 6000);
-        stopAcidRain();
-      }
-      player.sendMessage(MSG[getLang()].saved);
-    });
-  });
-});
