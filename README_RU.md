@@ -9,12 +9,6 @@
 
 **Acid Rain (Bedrock)** превращает обычные ливни в Верхнем мире в полноценное испытание на выживание для **Minecraft Bedrock Edition `1.21.90+ / 26.x`**. Аддон написан на стабильном **Bedrock Script API** (`@minecraft/server 2.1.0` + `@minecraft/server-ui 2.0.0`) и работает в одиночной игре, мультиплеере и на Realms **без включения экспериментальных функций**.
 
-[![RealisticNode — Скидка 10% по промокоду X1MIYA](https://x1miyastudio.github.io/assets/partners/realisticnode_837x80.png)](https://realisticnode.com/x1miya)
-
-*Партнёр по хостингу (партнёрская ссылка / Affiliate): получи **скидку 10%** на сервер Minecraft в **[RealisticNode](https://realisticnode.com/x1miya)** — перейди по ссылке и введи промокод **X1MIYA**!*
-
----
-
 ## Возможности
 
 - **Кислотные ливни:** при начале дождя или грозы в Верхнем мире с настраиваемым шансом (по умолчанию **25%**) осадки становятся кислотными — с уведомлением на экране, звуками и частицами.

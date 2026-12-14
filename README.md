@@ -9,12 +9,6 @@
 
 **Acid Rain (Bedrock)** transforms routine Overworld rainstorms into an authentic, high-stakes survival challenge for **Minecraft Bedrock Edition `1.21.90+ / 26.x`**. Built natively on the stable **Bedrock Script API** (`@minecraft/server 2.1.0` + `@minecraft/server-ui 2.0.0`), it runs cleanly in singleplayer, multiplayer, and Realms with **zero experimental toggles required**.
 
-[![RealisticNode — 10% Off with code X1MIYA](https://x1miyastudio.github.io/assets/partners/realisticnode_837x80.png)](https://realisticnode.com/x1miya)
-
-*Hosting partner (Affiliate link): Get **10% off** your Minecraft server with **[RealisticNode](https://realisticnode.com/x1miya)** — use promo code **X1MIYA** after clicking the link!*
-
----
-
 ## Key Features
 
 - **Dynamic Acid Storms:** Whenever rain or thunder starts in the Overworld, there is a configurable chance (default **25%**) for it to turn into hazardous **Acid Rain** with audio-visual warnings and title alerts.
